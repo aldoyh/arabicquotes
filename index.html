@@ -30,17 +30,29 @@
         }
 
         @media (prefers-color-scheme: dark) {
-            :root {
+            :root:not([data-theme="light"]) {
                 --paper: #0f0f1e;
                 --paper-soft: #1a1a2e;
                 --ink: #f0ebe0;
                 --muted: #a59f93;
                 --line: rgba(240, 235, 224, 0.12);
-                --gold: #d4a574;
                 --teal: #4dd4cf;
                 --carmine: #ff6b7a;
                 --shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+                color-scheme: dark;
             }
+        }
+
+        :root[data-theme="dark"] {
+            --paper: #0f0f1e;
+            --paper-soft: #1a1a2e;
+            --ink: #f0ebe0;
+            --muted: #a59f93;
+            --line: rgba(240, 235, 224, 0.12);
+            --teal: #4dd4cf;
+            --carmine: #ff6b7a;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            color-scheme: dark;
         }
 
         * { box-sizing: border-box; }
@@ -490,13 +502,21 @@
             border: 0;
         }
 
+        .topbar-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            width: 100%;
+        }
+
         @media (max-width: 900px) {
             .hero { min-height: 50vh; }
             .search-panel { grid-template-columns: 1fr; }
             .stats { grid-template-columns: repeat(2, 1fr); }
             .quote-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-            .topbar { flex-wrap: wrap; }
-            .nav { order: 3; width: 100%; justify-content: flex-end; }
+            .topbar-inner { flex-wrap: wrap; justify-content: center; }
+            .nav { order: 3; width: 100%; justify-content: center; }
         }
 
         @media (max-width: 640px) {
@@ -516,7 +536,7 @@
 </head>
 <body>
     <header class="topbar">
-        <div class="shell" style="display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%;">
+        <div class="shell topbar-inner">
             <a class="brand" href="./" aria-label="العودة للرئيسية">
                 <span class="brand-mark">ع</span>
                 <span class="brand-text">مقولات من خيرة العرب</span>
@@ -625,65 +645,61 @@
             visible: 12
         };
 
-        const grid = document.getElementById(“quote-grid”);
-        const search = document.getElementById(“search”);
-        const categoryFilter = document.getElementById(“category-filter”);
-        const toast = document.getElementById(“toast”);
-        const themeToggle = document.getElementById(“theme-toggle”);
+        const grid = document.getElementById("quote-grid");
+        const search = document.getElementById("search");
+        const categoryFilter = document.getElementById("category-filter");
+        const toast = document.getElementById("toast");
+        const themeToggle = document.getElementById("theme-toggle");
 
         // Dark mode management
-        function initTheme() {
-            const stored = localStorage.getItem(“theme”);
-            const prefersDark = window.matchMedia(“(prefers-color-scheme: dark)”).matches;
-            const isDark = stored === “dark” || (!stored && prefersDark);
+        function applyTheme(theme) {
+            document.documentElement.dataset.theme = theme;
+            themeToggle.textContent = theme === "dark" ? "☀️" : "🌙";
+        }
 
-            if (isDark) {
-                document.documentElement.style.colorScheme = “dark”;
-                themeToggle.textContent = “☀️”;
-            } else {
-                document.documentElement.style.colorScheme = “light”;
-                themeToggle.textContent = “🌙”;
-            }
+        function initTheme() {
+            let stored = null;
+            try { stored = localStorage.getItem("theme"); } catch (e) { /* storage unavailable */ }
+            const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+            applyTheme(stored === "dark" || stored === "light" ? stored : (prefersDark ? "dark" : "light"));
         }
 
         function toggleTheme() {
-            const isDark = document.documentElement.style.colorScheme === “dark”;
-            const newScheme = isDark ? “light” : “dark”;
-            document.documentElement.style.colorScheme = newScheme;
-            localStorage.setItem(“theme”, newScheme);
-            themeToggle.textContent = newScheme === “dark” ? “☀️” : “🌙”;
+            const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            applyTheme(next);
+            try { localStorage.setItem("theme", next); } catch (e) { /* storage unavailable */ }
         }
 
         function clean(value) {
-            const div = document.createElement(“div”);
-            div.innerHTML = value || “”;
-            return (div.textContent || div.innerText || “”).replace(/\s+/g, “ “).replace(/^[—\-\s]+/, “”).trim();
+            const div = document.createElement("div");
+            div.innerHTML = value || "";
+            return (div.textContent || div.innerText || "").replace(/\s+/g, " ").replace(/^[—\-\s]+/, "").trim();
         }
 
         function showToast(message) {
             toast.textContent = message;
-            toast.classList.add(“show”);
-            window.setTimeout(() => toast.classList.remove(“show”), 2000);
+            toast.classList.add("show");
+            window.setTimeout(() => toast.classList.remove("show"), 2000);
         }
 
         function formatNumber(value) {
-            return new Intl.NumberFormat(“ar”).format(value);
+            return new Intl.NumberFormat("ar").format(value);
         }
 
         function updateStats() {
             const authors = new Set(state.quotes.map((quote) => clean(quote.author)).filter(Boolean));
             const categories = new Set(state.quotes.map((quote) => clean(quote.category)).filter(Boolean));
             const lowest = state.quotes.reduce((min, quote) => Math.min(min, Number(quote.hits || 0)), Infinity);
-            document.getElementById(“stat-total”).textContent = formatNumber(state.quotes.length);
-            document.getElementById(“stat-authors”).textContent = formatNumber(authors.size);
-            document.getElementById(“stat-categories”).textContent = formatNumber(categories.size);
-            document.getElementById(“stat-lowest”).textContent = Number.isFinite(lowest) ? formatNumber(lowest) : “0”;
+            document.getElementById("stat-total").textContent = formatNumber(state.quotes.length);
+            document.getElementById("stat-authors").textContent = formatNumber(authors.size);
+            document.getElementById("stat-categories").textContent = formatNumber(categories.size);
+            document.getElementById("stat-lowest").textContent = Number.isFinite(lowest) ? formatNumber(lowest) : "0";
         }
 
         function populateCategories() {
             const categories = [...new Set(state.quotes.map((quote) => clean(quote.category)).filter(Boolean))].sort();
             for (const category of categories) {
-                const option = document.createElement(“option”);
+                const option = document.createElement("option");
                 option.value = category;
                 option.textContent = category;
                 categoryFilter.appendChild(option);
@@ -691,20 +707,20 @@
         }
 
         function quoteCard(quote) {
-            const article = document.createElement(“article”);
-            article.className = “mini-card”;
+            const article = document.createElement("article");
+            article.className = "mini-card";
             const text = clean(quote.quote);
-            const author = clean(quote.author) || “غير معروف”;
-            const category = clean(quote.category) || “عام”;
+            const author = clean(quote.author) || "غير معروف";
+            const category = clean(quote.category) || "عام";
 
-            const p = document.createElement(“p”);
+            const p = document.createElement("p");
             p.textContent = text;
 
-            const footer = document.createElement(“footer”);
-            const authorSpan = document.createElement(“span”);
+            const footer = document.createElement("footer");
+            const authorSpan = document.createElement("span");
             authorSpan.textContent = author;
-            const categorySpan = document.createElement(“span”);
-            categorySpan.className = “tag”;
+            const categorySpan = document.createElement("span");
+            categorySpan.className = "tag";
             categorySpan.textContent = category;
             footer.append(authorSpan, categorySpan);
 
@@ -713,15 +729,15 @@
         }
 
         function render() {
-            grid.innerHTML = “”;
+            grid.innerHTML = "";
             const visibleQuotes = state.filtered.slice(0, state.visible);
             for (const quote of visibleQuotes) {
                 grid.appendChild(quoteCard(quote));
             }
             if (visibleQuotes.length === 0) {
-                grid.innerHTML = '<article class=”mini-card”><p>لا توجد نتائج مطابقة.</p><footer><span>جرّب بحث آخر</span></footer></article>';
+                grid.innerHTML = '<article class="mini-card"><p>لا توجد نتائج مطابقة.</p><footer><span>جرّب بحث آخر</span></footer></article>';
             }
-            document.getElementById(“load-more”).style.display = state.visible < state.filtered.length ? “inline-block” : “none”;
+            document.getElementById("load-more").style.display = state.visible < state.filtered.length ? "inline-block" : "none";
         }
 
         function applyFilters() {
@@ -739,48 +755,48 @@
         function setRandomQuote() {
             if (!state.quotes.length) return;
             const quote = state.quotes[Math.floor(Math.random() * state.quotes.length)];
-            const container = document.getElementById(“quote-container”);
+            const container = document.getElementById("quote-container");
 
-            const card = document.createElement(“div”);
-            card.className = “daily-quote-card”;
-            card.dataset.quoteId = quote.id || “”;
+            const card = document.createElement("div");
+            card.className = "daily-quote-card";
+            card.dataset.quoteId = quote.id || "";
             card.dataset.hits = Number(quote.hits || 0);
 
-            const mark = document.createElement(“div”);
-            mark.className = “quote-mark”;
-            mark.setAttribute(“aria-hidden”, “true”);
-            mark.textContent = “””;
+            const mark = document.createElement("div");
+            mark.className = "quote-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = "“";
 
-            const p = document.createElement(“p”);
-            p.className = “quote-text”;
+            const p = document.createElement("p");
+            p.className = "quote-text";
             p.textContent = clean(quote.quote);
 
-            const meta = document.createElement(“div”);
-            meta.className = “quote-meta”;
-            const strong = document.createElement(“strong”);
-            strong.className = “author-text”;
-            strong.textContent = clean(quote.author) || “غير معروف”;
-            const count = document.createElement(“span”);
-            count.className = “selection-count”;
-            count.textContent = “اختيرت “ + formatNumber(Number(quote.hits || 0)) + “ مرة”;
+            const meta = document.createElement("div");
+            meta.className = "quote-meta";
+            const strong = document.createElement("strong");
+            strong.className = "author-text";
+            strong.textContent = clean(quote.author) || "غير معروف";
+            const count = document.createElement("span");
+            count.className = "selection-count";
+            count.textContent = "اختيرت " + formatNumber(Number(quote.hits || 0)) + " مرة";
             meta.append(strong, count);
 
             card.append(mark, p, meta);
             container.replaceChildren(card);
-            showToast(“تم تحديث الاقتباس”);
+            showToast("تم تحديث الاقتباس");
         }
 
         function copyDailyQuote() {
-            const text = clean(document.querySelector(“#quote-container .quote-text”)?.textContent || “”);
-            const author = clean(document.querySelector(“#quote-container .author-text”)?.textContent || “”);
-            navigator.clipboard.writeText(`${text}\n— ${author}`).then(() => showToast(“✓ تم نسخ الاقتباس”));
+            const text = clean(document.querySelector("#quote-container .quote-text")?.textContent || "");
+            const author = clean(document.querySelector("#quote-container .author-text")?.textContent || "");
+            navigator.clipboard.writeText(`${text}\n— ${author}`).then(() => showToast("✓ تم نسخ الاقتباس"));
         }
 
         // Initialize
         initTheme();
-        themeToggle.addEventListener(“click”, toggleTheme);
+        themeToggle.addEventListener("click", toggleTheme);
 
-        fetch(“assets/quotes.json”, { cache: “no-store” })
+        fetch("assets/quotes.json", { cache: "no-store" })
             .then((response) => response.json())
             .then((quotes) => {
                 state.quotes = quotes.map((quote) => ({
@@ -795,17 +811,17 @@
                 render();
             })
             .catch(() => {
-                grid.innerHTML = '<article class=”mini-card”><p>تعذر تحميل الأرشيف الآن.</p><footer><span>assets/quotes.json</span></footer></article>';
+                grid.innerHTML = '<article class="mini-card"><p>تعذر تحميل الأرشيف الآن.</p><footer><span>assets/quotes.json</span></footer></article>';
             });
 
-        search.addEventListener(“input”, applyFilters);
-        categoryFilter.addEventListener(“change”, applyFilters);
-        document.getElementById(“load-more”).addEventListener(“click”, () => {
+        search.addEventListener("input", applyFilters);
+        categoryFilter.addEventListener("change", applyFilters);
+        document.getElementById("load-more").addEventListener("click", () => {
             state.visible += 12;
             render();
         });
-        document.getElementById(“random-quote”).addEventListener(“click”, setRandomQuote);
-        document.getElementById(“copy-daily”).addEventListener(“click”, copyDailyQuote);
+        document.getElementById("random-quote").addEventListener("click", setRandomQuote);
+        document.getElementById("copy-daily").addEventListener("click", copyDailyQuote);
     </script>
 </body>
 </html>
