@@ -8,6 +8,16 @@
 🌐 [gentle-hollow-zwks.here.now](https://gentle-hollow-zwks.here.now/)
 <!-- HERENOW_URL:END -->
 
+## معاينة التصميم
+
+<p align="center">
+  <img src="assets/screenshots/desktop.png" alt="معاينة الواجهة على الشاشات الكبيرة" width="780">
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/mobile.png" alt="معاينة الواجهة على الهواتف" width="260">
+</p>
+
 ## اقتباس اليوم
 <!-- QUOTE:START -->
 
